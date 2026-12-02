@@ -35,6 +35,7 @@ export function nuevoExpediente(correoEstudiante) {
     tema: '',
     objetivo: '',
     archivo: '',
+    archivoData: '',
     observacion: '',
     versiones: [],
     referencias: [],

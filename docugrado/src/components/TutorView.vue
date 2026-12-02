@@ -98,7 +98,19 @@ function guardarDecision() {
         <div class="caja">
           <p><strong>Tema:</strong> {{ exp.tema || '--' }}</p>
           <p><strong>Objetivo general:</strong> {{ exp.objetivo || '--' }}</p>
-          <p><strong>Archivo:</strong> <span style="color: blue">{{ exp.archivo || 'Ninguno' }}</span></p>
+<p>
+  <strong>Archivo:</strong>
+  <a
+    v-if="exp.archivo && exp.archivoData"
+    :href="exp.archivoData"
+    :download="exp.archivo"
+    target="_blank"
+  >
+    {{ exp.archivo }} (Descargar / Ver PDF)
+  </a>
+  <span v-else-if="exp.archivo">{{ exp.archivo }}</span>
+  <span v-else class="gris">Ninguno</span>
+</p>
           <p><strong>Estado:</strong> <span class="estado">{{ exp.estado }}</span></p>
         </div>
         <div class="caja">

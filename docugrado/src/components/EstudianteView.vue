@@ -31,10 +31,19 @@ const puedeEnviar = computed(() => !!exp.tutor && ESTADOS_EDITABLES.includes(exp
 // Historial con la versión más reciente arriba ([...lista] copia el arreglo para no alterarlo)
 const historial = computed(() => [...exp.versiones].reverse())
 
-
 function mostrar(tipo, texto) {
   mensaje.tipo = tipo
   mensaje.texto = texto
+}
+
+// Convierte el archivo PDF a DataURL (Base64) para poder verlo/descargarlo en Tutor y Tribunal
+function leerArchivoComoBase64(file) {
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader()
+    lector.onload = () => resolve(lector.result)
+    lector.onerror = () => reject(new Error('No se pudo leer el archivo PDF.'))
+    lector.readAsDataURL(file)
+  })
 }
 
 async function enviar() {
@@ -49,7 +58,7 @@ async function enviar() {
   const objetivoLimpio = objetivo.value.trim()
 
   // Si no eligió un archivo nuevo, se conserva el nombre del archivo anterior
-  const archivoNuevo = inputArchivo.value.files[0]
+  const archivoNuevo = inputArchivo.value?.files?.[0]
   const nombreArchivo = archivoNuevo ? archivoNuevo.name : exp.archivo
 
   // Validaciones (cada una devuelve '' si está bien o un mensaje de error)
@@ -59,10 +68,24 @@ async function enviar() {
     validarArchivo(nombreArchivo)
   if (error) return mostrar('error', error)
 
+  // Límite de 2 MB para sincronización rápida con Firebase
+  let archivoBase64 = exp.archivoData || ''
+  if (archivoNuevo) {
+    if (archivoNuevo.size > 2 * 1024 * 1024) {
+      return mostrar('error', 'El archivo PDF no debe superar los 2 MB.')
+    }
+    try {
+      archivoBase64 = await leerArchivoComoBase64(archivoNuevo)
+    } catch (e) {
+      return mostrar('error', 'No se pudo procesar el archivo PDF.')
+    }
+  }
+
   // Se actualiza el expediente
   exp.tema = temaLimpio
   exp.objetivo = objetivoLimpio
   exp.archivo = nombreArchivo
+  exp.archivoData = archivoBase64
   exp.estado = 'Pendiente'
   exp.observacion = ''
 
@@ -73,13 +96,14 @@ async function enviar() {
     fecha: new Date().toISOString(), // fecha y hora exacta del envío
     tema: temaLimpio,
     archivo: nombreArchivo,
+    archivoData: archivoBase64,
     estado: 'Pendiente',
     observacion: ''
   })
-  
+
   registrarBitacora(props.usuario, `Envió la ${numeroVersion} de su proyecto: "${temaLimpio}".`)
 
-  inputArchivo.value.value = '' // limpia el campo de archivo
+  if (inputArchivo.value) inputArchivo.value.value = '' // limpia el campo de archivo
   await guardarEnNube()
   mostrar('ok', 'Proyecto enviado a tu tutor.')
 }
@@ -111,10 +135,20 @@ async function enviar() {
 
       <div class="caja">
         <div class="campo">
-          <label>Archivo (PDF obligatorio):</label>
+          <label>Archivo (PDF obligatorio, máx. 2 MB):</label>
           <input ref="inputArchivo" type="file" accept=".pdf" :disabled="!puedeEnviar" />
         </div>
-        <p class="gris">{{ exp.archivo ? 'Archivo actual: ' + exp.archivo : 'Ningún archivo subido.' }}</p>
+        <p class="gris">
+          <template v-if="exp.archivo && exp.archivoData">
+            Archivo actual: <a :href="exp.archivoData" :download="exp.archivo" target="_blank">{{ exp.archivo }}</a>
+          </template>
+          <template v-else-if="exp.archivo">
+            Archivo actual: {{ exp.archivo }}
+          </template>
+          <template v-else>
+            Ningún archivo subido.
+          </template>
+        </p>
         <hr style="margin: 16px 0" />
         <p><strong>Estado:</strong> <span class="estado" style="color: blue">{{ exp.estado }}</span></p>
         <p><strong>Tutor asignado:</strong> {{ nombreDe(exp.tutor) }}</p>
@@ -122,7 +156,7 @@ async function enviar() {
       </div>
     </div>
 
-    <button class="boton" :disabled="!puedeEnviar" @click="enviar">
+    <button type="button" class="boton" :disabled="!puedeEnviar" @click="enviar">
       {{ exp.estado === 'Rechazado' ? 'Reenviar al Tutor' : 'Enviar al Tutor' }}
     </button>
 
@@ -145,7 +179,7 @@ async function enviar() {
         </tbody>
       </table>
       <p style="margin-top: 14px"><strong>Comentario final del Tribunal:</strong> {{ exp.tribunal.comentario }}</p>
-      <button class="boton" @click="verActa = !verActa">{{ verActa ? 'Ocultar acta de aval' : 'Ver acta de aval' }}</button>
+      <button type="button" class="boton" @click="verActa = !verActa">{{ verActa ? 'Ocultar acta de aval' : 'Ver acta de aval' }}</button>
     </div>
 
     <!-- Acta de aval: se puede imprimir / guardar como PDF o descargar en JSON -->
@@ -172,7 +206,10 @@ async function enviar() {
           <td class="estado">{{ v.numero }}</td>
           <td>{{ formatearFecha(v.fecha) }}</td>
           <td>{{ v.tema }}</td>
-          <td>{{ v.archivo }}</td>
+          <td>
+            <a v-if="v.archivoData" :href="v.archivoData" :download="v.archivo" target="_blank">{{ v.archivo }}</a>
+            <span v-else>{{ v.archivo }}</span>
+          </td>
           <td class="estado">{{ v.estado }}</td>
           <td>{{ v.observacion || '--' }}</td>
         </tr>

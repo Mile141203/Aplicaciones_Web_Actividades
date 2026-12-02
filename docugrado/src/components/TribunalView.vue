@@ -7,7 +7,7 @@
 //  El promedio se calcula en tiempo real con computed() y Math.
 // =====================================================================
 import { ref, reactive, computed } from 'vue'
-import { datos, nombreDe, registrarBitacora } from '../utils/datos.js'
+import { datos, nombreDe, registrarBitacora, guardarEnNube } from '../utils/datos.js'
 import ActaAval from './ActaAval.vue'
 import { calcularPromedio } from '../utils/calculos.js'
 import { validarNota, validarComentario } from '../utils/validaciones.js'
@@ -54,7 +54,7 @@ function mostrar(tipo, texto) {
   mensaje.texto = texto
 }
 
-function firmarAval() {
+async function firmarAval() {
   const e = exp.value
   const reglas = props.criterios
 
@@ -82,112 +82,3 @@ function firmarAval() {
     notas: reglas.notas.criterios.map((c) => ({ criterio: c.etiqueta, nota: notas[c.id] })),
     promedio: promedio.value,
     comentario: comentario.value.trim(),
-    fecha: new Date().toISOString(),
-    firmadoPor: props.usuario.correo
-  }
-  e.estado = `Avalado - ${promedio.value.toFixed(1)}/10`
-
-  registrarBitacora(props.usuario, `Firmó el aval de ${nombreDe(e.estudiante)} con nota ${promedio.value.toFixed(1)}/10.`)
-  mostrar('ok', `Aval firmado para ${nombreDe(e.estudiante)} con nota ${promedio.value.toFixed(1)}/10.`)
-
-  // Se limpia el formulario y se pasa al siguiente proyecto de la lista
-  marcados.value = []
-  comentario.value = ''
-  Object.keys(notas).forEach((clave) => delete notas[clave])
-  seleccionado.value = listos.value.length ? listos.value[0].estudiante : ''
-}
-</script>
-
-<template>
-  <div class="tarjeta">
-    <h2>Aval Final y Calificación</h2>
-    <p class="subtitulo">Solo aparecen los proyectos con "Tutoría Culminada".</p>
-
-    <p v-if="mensaje.texto" class="alerta" :class="mensaje.tipo === 'error' ? 'alerta-error' : 'alerta-ok'">
-      {{ mensaje.texto }}
-    </p>
-
-    <p v-if="!criterios" class="alerta alerta-info">Cargando rúbrica de evaluación...</p>
-
-    <p v-else-if="listos.length === 0" class="alerta alerta-info">
-      Aún no hay proyectos con tutoría culminada listos para avalar.
-    </p>
-
-    <div v-else>
-      <div class="campo" style="max-width: 450px">
-        <label>Estudiante a avalar:</label>
-        <select v-model="seleccionado">
-          <option v-for="e in listos" :key="e.estudiante" :value="e.estudiante">
-            {{ nombreDe(e.estudiante) }} - {{ e.tema }}
-          </option>
-        </select>
-      </div>
-
-      <p><strong>Tutor:</strong> {{ nombreDe(exp.tutor) }} &nbsp;|&nbsp; <strong>Archivo:</strong> {{ exp.archivo }}</p>
-
-      <div class="cuadricula">
-        <!-- Requisitos normativos (salen de criterios.json) -->
-        <div class="caja">
-          <h3 style="margin-top: 0">Requisitos normativos</h3>
-          <label v-for="c in criterios.checklist" :key="c.id" class="casilla">
-            <input v-model="marcados" type="checkbox" :value="c.id" /> {{ c.texto }}
-          </label>
-        </div>
-
-        <!-- Criterios de calificación (salen de criterios.json) -->
-        <div class="caja">
-          <h3 style="margin-top: 0">Criterios de calificación</h3>
-          <div v-for="c in criterios.notas.criterios" :key="c.id" class="campo">
-            <label>{{ c.etiqueta }} ({{ criterios.notas.minima }}-{{ criterios.notas.maxima }}):</label>
-            <input
-              v-model.number="notas[c.id]"
-              type="number"
-              step="0.1"
-              :min="criterios.notas.minima"
-              :max="criterios.notas.maxima"
-            />
-          </div>
-          <p style="text-align: right">
-            <strong>Promedio general:</strong> {{ promedio === null ? '--' : promedio.toFixed(1) }}/10
-          </p>
-        </div>
-      </div>
-
-      <div class="campo">
-        <label>Observaciones / Comentario final del Tribunal (para el estudiante):</label>
-        <textarea v-model="comentario" placeholder="Obligatorio. Escribe la retroalimentación final (mínimo 10 letras)."></textarea>
-      </div>
-
-      <button class="boton" @click="firmarAval">Firmar y Emitir Aval</button>
-    </div>
-
-    <h3>Proyectos avalados</h3>
-    <p v-if="avalados.length === 0" class="gris">Todavía no hay proyectos avalados.</p>
-    <table v-else class="tabla">
-      <thead>
-        <tr>
-          <th>Estudiante</th>
-          <th>Tema</th>
-          <th>Tutor</th>
-          <th>Estado</th>
-          <th>Acta</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="e in avalados" :key="e.estudiante">
-          <td>{{ nombreDe(e.estudiante) }}</td>
-          <td>{{ e.tema }}</td>
-          <td>{{ nombreDe(e.tutor) }}</td>
-          <td class="estado">{{ e.estado }}</td>
-          <td>
-            <button class="boton boton-chico" @click="actaDe = actaDe === e.estudiante ? '' : e.estudiante">
-              {{ actaDe === e.estudiante ? 'Ocultar' : 'Ver acta' }}
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <ActaAval v-if="expActa" :exp="expActa" />
-  </div>
-</template>
