@@ -9,7 +9,7 @@ import { estadoBase as estadoBaseDe } from './calculos.js'
 
 export { hashClave }
 
-// URL DE FIREBASE 
+// URL de la base de datos en tiempo real (Firebase Realtime Database)
 const URL_NUBE = 'https://docugrado-default-rtdb.firebaseio.com'
 
 const CLAVE_DATOS = 'docugrado_datos_v2'
@@ -93,10 +93,14 @@ export const datos = reactive(cargarDatosLocales())
 export const sesion = reactive({ correo: cargarSesion() })
 
 let ignorarGuardado = false
+let guardandoAhora = false
+let ultimoCambioLocal = 0
 
 // Guarda los datos en Firebase usando fetch() + JSON (PUT)
 async function guardarEnNube() {
   if (!URL_NUBE || URL_NUBE.includes('TU-PROYECTO')) return
+  guardandoAhora = true
+  ultimoCambioLocal = Date.now()
   try {
     await fetch(`${URL_NUBE}/docugrado.json`, {
       method: 'PUT',
@@ -105,26 +109,44 @@ async function guardarEnNube() {
     })
   } catch (error) {
     // Si no hay internet, sigue funcionando con localStorage
+  } finally {
+    guardandoAhora = false
   }
 }
 
 // Lee los datos más recientes desde Firebase (GET)
 export async function sincronizarDesdeNube() {
   if (!URL_NUBE || URL_NUBE.includes('TU-PROYECTO')) return
+  // No descargar si estamos subiendo datos o si hubo un cambio local hace menos de 5 segundos
+  if (guardandoAhora || Date.now() - ultimoCambioLocal < 5000) return
+
   try {
     const respuesta = await fetch(`${URL_NUBE}/docugrado.json`)
     if (!respuesta.ok) return
     const remoto = await respuesta.json()
+    if (guardandoAhora || Date.now() - ultimoCambioLocal < 5000) return
+
     if (remoto && Array.isArray(remoto.usuarios)) {
       normalizarDatos(remoto)
-      ignorarGuardado = true
-      datos.usuarios = remoto.usuarios
-      datos.expedientes = remoto.expedientes
-      datos.bitacora = remoto.bitacora
-      localStorage.setItem(CLAVE_DATOS, JSON.stringify(datos))
-      setTimeout(() => { ignorarGuardado = false }, 50)
+      const actualStr = JSON.stringify({
+        usuarios: datos.usuarios,
+        expedientes: datos.expedientes,
+        bitacora: datos.bitacora
+      })
+      const remotoStr = JSON.stringify({
+        usuarios: remoto.usuarios,
+        expedientes: remoto.expedientes,
+        bitacora: remoto.bitacora
+      })
+      if (actualStr !== remotoStr) {
+        ignorarGuardado = true
+        datos.usuarios = remoto.usuarios
+        datos.expedientes = remoto.expedientes
+        datos.bitacora = remoto.bitacora
+        localStorage.setItem(CLAVE_DATOS, JSON.stringify(datos))
+        setTimeout(() => { ignorarGuardado = false }, 100)
+      }
     } else {
-      // Primera vez que se usa la nube: sube los datos iniciales
       await guardarEnNube()
     }
   } catch (error) {
@@ -185,10 +207,10 @@ export async function protegerClaves() {
   }
 }
 
-// Arranca cifrando claves y sincronizando con la nube cada 4 segundos
+// Arranca cifrando claves y sincronizando con la nube cada 5 segundos
 protegerClaves().then(() => {
   sincronizarDesdeNube()
-  setInterval(sincronizarDesdeNube, 4000)
+  setInterval(sincronizarDesdeNube, 5000)
 })
 
 export function registrarBitacora(usuario, accion) {
