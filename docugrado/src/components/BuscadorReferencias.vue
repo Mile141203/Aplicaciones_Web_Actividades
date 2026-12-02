@@ -3,15 +3,16 @@
 //  BuscadorReferencias.vue: busca artículos científicos con la API de
 //  Crossref y deja guardar los que le sirvan al estudiante.
 //  Pasos: 1) escribe un tema  2) fetch() a la API  3) se muestran los
-//  resultados  4) "Guardar" los agrega a exp.referencias (localStorage).
+//  resultados  4) "Guardar" los agrega a exp.referencias.
 // =====================================================================
 import { ref } from 'vue'
 import { buscarReferencias } from '../utils/api.js'
+import { guardarEnNube } from '../utils/datos.js'
 
 // "exp" es el expediente del estudiante (llega desde EstudianteView)
 const props = defineProps({ exp: { type: Object, required: true } })
 
-const texto = ref(props.exp.tema) // por defecto busca con el tema del proyecto
+const texto = ref(props.exp.tema || '') // por defecto busca con el tema del proyecto
 const resultados = ref([])
 const cargando = ref(false) // true mientras se espera la respuesta
 const error = ref('')
@@ -38,17 +39,32 @@ async function buscar() {
 
 // ¿Ya está guardada? (.some devuelve true si algún elemento cumple)
 function estaGuardada(r) {
+  if (!Array.isArray(props.exp.referencias)) return false
   return props.exp.referencias.some((g) => g.doi === r.doi)
 }
 
-function guardar(r) {
+async function guardar(r) {
+  if (!Array.isArray(props.exp.referencias)) props.exp.referencias = []
   if (estaGuardada(r)) return
-  props.exp.referencias.push({ ...r }) // .push agrega; {...r} copia el objeto
+
+  // Guarda una copia plana con valores limpios (sin undefined)
+  props.exp.referencias.push({
+    titulo: String(r.titulo || ''),
+    autores: String(r.autores || 'Autor desconocido'),
+    anio: String(r.anio || 's.f.'),
+    revista: String(r.revista || ''),
+    doi: String(r.doi || ''),
+    url: String(r.url || '')
+  })
+
+  await guardarEnNube()
 }
 
-function quitar(r) {
+async function quitar(r) {
+  if (!Array.isArray(props.exp.referencias)) return
   // .filter deja todas menos la que se quiere quitar
   props.exp.referencias = props.exp.referencias.filter((g) => g.doi !== r.doi)
+  await guardarEnNube()
 }
 </script>
 
@@ -64,24 +80,24 @@ function quitar(r) {
   <p v-if="error" class="alerta alerta-error">{{ error }}</p>
   <p v-else-if="buscado && resultados.length === 0" class="gris">No se encontraron artículos para ese tema.</p>
 
-  <div v-for="r in resultados" :key="r.doi" class="caja" style="margin-top: 12px">
+  <div v-for="(r, idx) in resultados" :key="r.doi || idx" class="caja" style="margin-top: 12px">
     <p><strong>{{ r.titulo }}</strong></p>
     <p class="gris">{{ r.autores }} ({{ r.anio }}) <span v-if="r.revista">- {{ r.revista }}</span></p>
     <div class="acciones">
       <a v-if="r.url" :href="r.url" target="_blank" rel="noopener noreferrer">Ver artículo</a>
-      <button class="boton boton-chico" :disabled="estaGuardada(r)" @click="guardar(r)">
+      <button type="button" class="boton boton-chico" :disabled="estaGuardada(r)" @click="guardar(r)">
         {{ estaGuardada(r) ? 'Guardada' : 'Guardar' }}
       </button>
     </div>
   </div>
 
-  <h3>Mis referencias guardadas ({{ exp.referencias.length }})</h3>
-  <p v-if="exp.referencias.length === 0" class="gris">Aún no has guardado referencias.</p>
+  <h3>Mis referencias guardadas ({{ (exp.referencias || []).length }})</h3>
+  <p v-if="!exp.referencias || exp.referencias.length === 0" class="gris">Aún no has guardado referencias.</p>
   <ul v-else style="margin-left: 22px">
-    <li v-for="g in exp.referencias" :key="g.doi" style="margin-bottom: 8px">
+    <li v-for="(g, idx) in exp.referencias" :key="g.doi || idx" style="margin-bottom: 8px">
       {{ g.autores }} ({{ g.anio }}). {{ g.titulo }}.
-      <a :href="g.url" target="_blank" rel="noopener noreferrer">{{ g.doi }}</a>
-      <button class="enlace" style="margin-left: 8px" @click="quitar(g)">Quitar</button>
+      <a v-if="g.url" :href="g.url" target="_blank" rel="noopener noreferrer">{{ g.doi }}</a>
+      <button type="button" class="enlace" style="margin-left: 8px" @click="quitar(g)">Quitar</button>
     </li>
   </ul>
 </template>

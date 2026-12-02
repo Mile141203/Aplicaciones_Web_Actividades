@@ -102,10 +102,12 @@ export async function guardarEnNube() {
   guardandoAhora = true
   ultimoCambioLocal = Date.now()
   try {
+    // Limpia cualquier propiedad undefined antes de enviar a Firebase
+    const jsonLimpio = JSON.stringify(datos, (_, valor) => (valor === undefined ? null : valor))
     await fetch(`${URL_NUBE}/docugrado.json`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(datos)
+      body: jsonLimpio
     })
   } catch (error) {
     // Si no hay internet, sigue funcionando con localStorage
