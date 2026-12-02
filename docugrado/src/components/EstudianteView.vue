@@ -5,7 +5,7 @@
 //  (v1.0, v2.0, ...) con la fecha y hora exacta (objeto Date).
 // =====================================================================
 import { ref, reactive, computed } from 'vue'
-import { expedienteDe, nombreDe, nombreCompleto, formatearFecha, registrarBitacora } from '../utils/datos.js'
+import { expedienteDe, nombreDe, nombreCompleto, formatearFecha, registrarBitacora, guardarEnNube } from '../utils/datos.js'
 import ActaAval from './ActaAval.vue'
 import BuscadorReferencias from './BuscadorReferencias.vue'
 import { validarTexto, validarArchivo } from '../utils/validaciones.js'
@@ -37,7 +37,7 @@ function mostrar(tipo, texto) {
   mensaje.texto = texto
 }
 
-function enviar() {
+async function enviar() {
   if (!exp.tutor) {
     return mostrar('error', 'Aún no tienes un tutor asignado. Coordinación debe asignarte uno antes de enviar.')
   }
@@ -76,10 +76,11 @@ function enviar() {
     estado: 'Pendiente',
     observacion: ''
   })
-
+  
   registrarBitacora(props.usuario, `Envió la ${numeroVersion} de su proyecto: "${temaLimpio}".`)
 
   inputArchivo.value.value = '' // limpia el campo de archivo
+  await guardarEnNube()
   mostrar('ok', 'Proyecto enviado a tu tutor.')
 }
 </script>

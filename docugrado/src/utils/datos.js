@@ -97,7 +97,7 @@ let guardandoAhora = false
 let ultimoCambioLocal = 0
 
 // Guarda los datos en Firebase usando fetch() + JSON (PUT)
-async function guardarEnNube() {
+export async function guardarEnNube() {
   if (!URL_NUBE || URL_NUBE.includes('TU-PROYECTO')) return
   guardandoAhora = true
   ultimoCambioLocal = Date.now()
