@@ -6,7 +6,7 @@
 //  "Tutoría Culminada" es el único estado que pasa el expediente al Tribunal.
 // =====================================================================
 import { ref, reactive, computed } from 'vue'
-import { datos, nombreDe, nombreCompleto, formatearFecha, registrarBitacora } from '../utils/datos.js'
+import { datos, nombreDe, registrarBitacora, guardarEnNube, abrirPdf } from '../utils/datos.js'
 import { validarObservacion } from '../utils/validaciones.js'
 
 const props = defineProps({ usuario: { type: Object, required: true } })
@@ -100,14 +100,14 @@ function guardarDecision() {
           <p><strong>Objetivo general:</strong> {{ exp.objetivo || '--' }}</p>
 <p>
   <strong>Archivo:</strong>
-  <a
+  <button
     v-if="exp.archivo && exp.archivoData"
-    :href="exp.archivoData"
-    :download="exp.archivo"
-    target="_blank"
+    type="button"
+    class="enlace"
+    @click="abrirPdf(exp.archivoData, exp.archivo)"
   >
-    {{ exp.archivo }} (Descargar / Ver PDF)
-  </a>
+    {{ exp.archivo }} (Ver / Descargar PDF)
+  </button>
   <span v-else-if="exp.archivo">{{ exp.archivo }}</span>
   <span v-else class="gris">Ninguno</span>
 </p>
