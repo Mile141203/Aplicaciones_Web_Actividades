@@ -98,6 +98,23 @@ let guardadosEnCurso = 0
 let guardadoPendiente = false
 let ultimoCambioLocal = 0
 
+// "Cambios sin subir": se activa en cada cambio local y SOLO se apaga cuando Firebase
+// confirma el guardado (respuesta OK). Se recuerda en localStorage para sobrevivir a recargas.
+// Mientras esté activo, la sincronización NO descarga datos de la nube (así no pisa tu envío).
+const CLAVE_PENDIENTE = 'docugrado_pendiente_v1'
+function leerPendiente() {
+  try { return localStorage.getItem(CLAVE_PENDIENTE) === '1' } catch (e) { return false }
+}
+function marcarPendiente(valor) {
+  cambiosSinSubir = valor
+  try { localStorage.setItem(CLAVE_PENDIENTE, valor ? '1' : '0') } catch (e) { /* se ignora */ }
+  estadoNube.pendiente = valor
+}
+let cambiosSinSubir = leerPendiente()
+
+// Estado de la conexión con la nube, visible en pantalla (ver EstudianteView)
+export const estadoNube = reactive({ pendiente: cambiosSinSubir, error: '' })
+
 // Firma "estable" de los datos: ordena las claves y descarta null/undefined y arreglos vacíos.
 // Firebase devuelve las claves en orden alfabético y OMITE arreglos vacíos y null; sin esto,
 // local y remoto casi nunca se veían iguales y los datos se reemplazaban cada 5 segundos.
@@ -121,10 +138,13 @@ function firmaDatos(obj) {
 }
 
 // Guarda los datos en Firebase usando fetch() + JSON (PUT).
-// Si ya hay un guardado en curso, se encola uno más para no pisar datos con PUT solapados.
+// - Si ya hay un guardado en curso, se encola uno más (no hay PUT solapados).
+// - Se revisa respuesta.ok: antes, un error de Firebase (401, 413, etc.) se ignoraba y
+//   luego la sincronización traía la copia vieja ("Sin entrega") y borraba tu envío.
 export async function guardarEnNube() {
   if (!URL_NUBE || URL_NUBE.includes('TU-PROYECTO')) return
   ultimoCambioLocal = Date.now()
+  marcarPendiente(true)
   if (guardadosEnCurso > 0) {
     guardadoPendiente = true
     return
@@ -136,13 +156,19 @@ export async function guardarEnNube() {
       try {
         // Limpia cualquier propiedad undefined antes de enviar a Firebase
         const jsonLimpio = JSON.stringify(datos, (_, valor) => (valor === undefined ? null : valor))
-        await fetch(`${URL_NUBE}/docugrado.json`, {
+        const respuesta = await fetch(`${URL_NUBE}/docugrado.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: jsonLimpio
         })
+        if (!respuesta.ok) {
+          estadoNube.error = `Firebase rechazó el guardado (error ${respuesta.status}). Se reintentará solo.`
+        } else {
+          estadoNube.error = ''
+          if (!guardadoPendiente) marcarPendiente(false) // subido por completo
+        }
       } catch (error) {
-        // Si no hay internet, sigue funcionando con localStorage
+        estadoNube.error = 'Sin conexión con la nube. Tus cambios están guardados en este equipo y se reintentarán solos.'
       }
     } while (guardadoPendiente)
   } finally {
@@ -157,11 +183,18 @@ export async function sincronizarDesdeNube() {
   // No descargar si estamos subiendo datos o si hubo un cambio local hace menos de 5 segundos
   if (guardadosEnCurso > 0 || Date.now() - ultimoCambioLocal < 5000) return
 
+  // Hay cambios locales que Firebase aún no confirmó: reintenta subirlos y NO descargues,
+  // porque la copia de la nube es más vieja y borraría lo que acabas de enviar.
+  if (cambiosSinSubir) {
+    await guardarEnNube()
+    return
+  }
+
   try {
     const respuesta = await fetch(`${URL_NUBE}/docugrado.json`)
     if (!respuesta.ok) return
     const remoto = await respuesta.json()
-    if (guardadosEnCurso > 0 || Date.now() - ultimoCambioLocal < 5000) return
+    if (guardadosEnCurso > 0 || cambiosSinSubir || Date.now() - ultimoCambioLocal < 5000) return
 
     if (remoto && Array.isArray(remoto.usuarios)) {
       normalizarDatos(remoto)
