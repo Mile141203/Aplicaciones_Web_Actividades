@@ -258,3 +258,24 @@ export function cargaDe(correoTutor) {
 export function formatearFecha(iso) {
   return new Date(iso).toLocaleString('es-EC')
 }
+
+export function abrirPdf(dataUrl, nombreArchivo = 'documento.pdf') {
+  if (!dataUrl) return
+  try {
+    const partes = dataUrl.split(',')
+    const mime = partes[0].match(/:(.*?);/)[1]
+    const binario = atob(partes[1])
+    const bytes = new Uint8Array(binario.length)
+    for (let i = 0; i < binario.length; i++) {
+      bytes[i] = binario.charCodeAt(i)
+    }
+    const blob = new Blob([bytes], { type: mime })
+    const urlBlob = URL.createObjectURL(blob)
+    window.open(urlBlob, '_blank', 'noopener,noreferrer')
+  } catch (e) {
+    const enlace = document.createElement('a')
+    enlace.href = dataUrl
+    enlace.download = nombreArchivo
+    enlace.click()
+  }
+}
