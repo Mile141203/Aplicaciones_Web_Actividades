@@ -1,0 +1,18 @@
+{
+  "titulo": "Rúbrica de evaluación del Tribunal",
+  "checklist": [
+    { "id": "antiplagio", "texto": "Certificado Antiplagio" },
+    { "id": "vinculacion", "texto": "Horas de Vinculación / Prácticas" },
+    { "id": "formato", "texto": "Formato Institucional" }
+  ],
+  "notas": {
+    "minima": 1,
+    "maxima": 10,
+    "criterios": [
+      { "id": "dominio", "etiqueta": "Dominio y Redacción" },
+      { "id": "metodologia", "etiqueta": "Metodología" },
+      { "id": "resultados", "etiqueta": "Resultados / Prototipo" },
+      { "id": "sustentacion", "etiqueta": "Sustentación" }
+    ]
+  }
+}

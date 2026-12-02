@@ -1,0 +1,99 @@
+/* =====================================================================
+   ESTILOS GLOBALES (estilo académico clásico: letra Georgia, bordes
+   definidos y colores suaves). Todas las pantallas usan estas clases.
+   ===================================================================== */
+* { box-sizing: border-box; font-family: "Georgia", serif; margin: 0; padding: 0; word-break: break-word; }
+html { font-size: 17px; }
+body { background: #f0f2f5; color: #111; min-height: 100vh; }
+#app { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ---------- Encabezado y pie ---------- */
+.encabezado { background: #bfe5f7; border-bottom: 2px solid #000; padding: 18px 40px; display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; }
+.encabezado h1 { font-size: 1.3rem; letter-spacing: 0.5px; }
+.zona-usuario { display: flex; align-items: center; gap: 12px; }
+.pie { background: #bfe5f7; border-top: 2px solid #000; padding: 16px 40px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 0.9rem; }
+.enlace-discreto { background: none; border: none; color: #555; font-size: 0.8rem; text-decoration: underline; cursor: pointer; }
+.enlace-discreto:hover { color: #000; }
+
+/* ---------- Contenedor y tarjetas ---------- */
+.contenido { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 35px 25px 50px; }
+.tarjeta { background: #fff; border: 2px solid #000; border-radius: 12px; padding: 35px; margin-bottom: 30px; }
+.tarjeta h2 { font-size: 1.5rem; margin-bottom: 8px; }
+.tarjeta h3 { font-size: 1.2rem; margin: 28px 0 12px; }
+.subtitulo { color: #444; margin-bottom: 20px; }
+.tarjeta-login { max-width: 500px; margin: 30px auto; }
+
+/* ---------- Cuadrículas y cajas ---------- */
+.cuadricula { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 25px; margin: 20px 0; }
+.caja { border: 1.5px solid #000; border-radius: 8px; padding: 22px; background: #fafafa; }
+.caja p { margin-bottom: 10px; }
+
+/* ---------- Formularios ---------- */
+.campo { margin-bottom: 16px; }
+label { display: block; font-weight: bold; margin-bottom: 6px; }
+input, select, textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #000; border-radius: 5px; font-size: 1rem; background: #fff; }
+textarea { min-height: 110px; resize: vertical; }
+input:disabled, select:disabled, textarea:disabled { background: #eee; color: #666; }
+.casilla { display: flex; align-items: center; gap: 10px; font-weight: normal; margin-bottom: 14px; cursor: pointer; }
+.casilla input { width: auto; transform: scale(1.25); }
+
+/* ---------- Botones ---------- */
+.boton { padding: 11px 24px; border: 1.5px solid #000; border-radius: 5px; background: #eedcb6; font-size: 1rem; font-weight: bold; cursor: pointer; }
+.boton:hover { background: #e3cb98; }
+.boton:disabled { opacity: 0.5; cursor: not-allowed; }
+.boton-chico { padding: 7px 14px; font-size: 0.9rem; }
+.boton-ancho { width: 100%; }
+.enlace { background: none; border: none; color: #0645ad; text-decoration: underline; cursor: pointer; font-size: 0.95rem; }
+
+/* ---------- Alertas (mensajes de error o de éxito) ---------- */
+.alerta { padding: 12px 15px; border-radius: 6px; margin: 15px 0; font-weight: bold; }
+.alerta-error { background: #fde8e8; border: 1.5px solid #a00; color: #8a0000; }
+.alerta-ok { background: #def5de; border: 1.5px solid #2a7a2a; color: #1d5c1d; }
+.alerta-info { background: #fff3d6; border: 1.5px solid #c60; color: #8a4500; }
+
+/* ---------- Tablas ---------- */
+.tabla { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.tabla th, .tabla td { border: 1.5px solid #000; padding: 11px; text-align: left; vertical-align: middle; }
+.tabla th { background: #bfe5f7; }
+.estado { font-weight: bold; }
+.gris { color: #555; }
+
+/* ---------- Registro: dos campos en la misma fila ---------- */
+.fila-doble { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* ---------- Resultado del tribunal (vista del estudiante) ---------- */
+.resultado { margin-top: 28px; background: #f1faf1; border-color: #2a7a2a; }
+.nota-final { font-size: 1.6rem; font-weight: bold; color: #1d5c1d; margin-bottom: 12px; }
+
+/* ---------- Otros ---------- */
+
+/* ---------- Resumen de Coordinación (contadores) ---------- */
+.resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-top: 18px; }
+.contador { border: 1.5px solid #000; border-radius: 8px; padding: 14px 10px; background: #fafafa; text-align: center; font-size: 0.95rem; cursor: pointer; color: #111; }
+.contador:hover, .contador-activo { background: #bfe5f7; }
+.contador strong { display: block; font-size: 1.9rem; }
+
+/* ---------- Filtros y grupos de botones ---------- */
+.filtros { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-top: 10px; }
+.acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- Acta de aval ---------- */
+.acta { margin-top: 28px; padding: 30px; border: 2px solid #000; border-radius: 8px; background: #fff; }
+.acta p { margin-bottom: 8px; }
+.acta ul { margin: 0 0 8px 22px; }
+
+/* ---------- Impresión: solo se imprime el acta ---------- */
+@media print {
+  body * { visibility: hidden; }
+  .acta, .acta * { visibility: visible; }
+  .acta { position: absolute; left: 0; top: 0; width: 100%; border: none; margin: 0; }
+  .no-imprimir { display: none !important; }
+}
+
+/* ---------- Pantallas pequeñas ---------- */
+@media (max-width: 800px) {
+  .cuadricula, .filtros { grid-template-columns: 1fr; }
+  .encabezado, .pie { padding: 14px 20px; }
+  .tarjeta { padding: 22px; }
+  .tabla { display: block; overflow-x: auto; }
+}
