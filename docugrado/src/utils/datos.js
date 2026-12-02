@@ -1,5 +1,7 @@
 // =====================================================================
 //  DATOS DEL SISTEMA + NUBE (Firebase Realtime Database) + localStorage
+//  - Sincroniza usuarios, expedientes y bitácora en tiempo real entre
+//    distintas computadoras mediante fetch() + JSON.
 // =====================================================================
 import { reactive, watch } from 'vue'
 import { hashClave } from './seguridad.js'
@@ -7,6 +9,7 @@ import { estadoBase as estadoBaseDe } from './calculos.js'
 
 export { hashClave }
 
+// URL de la base de datos en tiempo real (Firebase Realtime Database)
 const URL_NUBE = 'https://docugrado-default-rtdb.firebaseio.com'
 
 const CLAVE_DATOS = 'docugrado_datos_v2'
@@ -60,27 +63,8 @@ function normalizarDatos(obj) {
   obj.expedientes.forEach((e) => {
     if (!Array.isArray(e.versiones)) e.versiones = []
     if (!Array.isArray(e.referencias)) e.referencias = []
-    if (typeof e.archivoData !== 'string') e.archivoData = ''
   })
   return obj
-}
-
-function guardarEnLocalStorageSeguro() {
-  try {
-    // En localStorage guardamos sin el Base64 gigante para no saturar los 5 MB del navegador
-    const copiaLigera = {
-      usuarios: datos.usuarios,
-      bitacora: datos.bitacora,
-      expedientes: datos.expedientes.map((e) => ({
-        ...e,
-        archivoData: '',
-        versiones: (e.versiones || []).map((v) => ({ ...v, archivoData: '' }))
-      }))
-    }
-    localStorage.setItem(CLAVE_DATOS, JSON.stringify(copiaLigera))
-  } catch (error) {
-    // Si localStorage está lleno, no detiene la app
-  }
 }
 
 function cargarDatosLocales() {
@@ -110,69 +94,106 @@ export const datos = reactive(cargarDatosLocales())
 export const sesion = reactive({ correo: cargarSesion() })
 
 let ignorarGuardado = false
-let guardandoAhora = false
+let guardadosEnCurso = 0
+let guardadoPendiente = false
 let ultimoCambioLocal = 0
-let temporizadorNube = null
 
+// Firma "estable" de los datos: ordena las claves y descarta null/undefined y arreglos vacíos.
+// Firebase devuelve las claves en orden alfabético y OMITE arreglos vacíos y null; sin esto,
+// local y remoto casi nunca se veían iguales y los datos se reemplazaban cada 5 segundos.
+function canonico(valor) {
+  if (Array.isArray(valor)) return valor.map(canonico)
+  if (valor && typeof valor === 'object') {
+    const salida = {}
+    Object.keys(valor).sort().forEach((clave) => {
+      const v = valor[clave]
+      if (v === undefined || v === null) return
+      if (Array.isArray(v) && v.length === 0) return
+      salida[clave] = canonico(v)
+    })
+    return salida
+  }
+  return valor
+}
+
+function firmaDatos(obj) {
+  return JSON.stringify(canonico({ usuarios: obj.usuarios, expedientes: obj.expedientes, bitacora: obj.bitacora }))
+}
+
+// Guarda los datos en Firebase usando fetch() + JSON (PUT).
+// Si ya hay un guardado en curso, se encola uno más para no pisar datos con PUT solapados.
 export async function guardarEnNube() {
   if (!URL_NUBE || URL_NUBE.includes('TU-PROYECTO')) return
-  if (temporizadorNube) {
-    clearTimeout(temporizadorNube)
-    temporizadorNube = null
-  }
-  guardandoAhora = true
   ultimoCambioLocal = Date.now()
+  if (guardadosEnCurso > 0) {
+    guardadoPendiente = true
+    return
+  }
+  guardadosEnCurso++
   try {
-    const jsonLimpio = JSON.stringify(datos, (_, valor) => (valor === undefined ? null : valor))
-    await fetch(`${URL_NUBE}/docugrado.json`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: jsonLimpio
-    })
-    ultimoCambioLocal = Date.now()
-  } catch (error) {
-    // se ignora si no hay red
+    do {
+      guardadoPendiente = false
+      try {
+        // Limpia cualquier propiedad undefined antes de enviar a Firebase
+        const jsonLimpio = JSON.stringify(datos, (_, valor) => (valor === undefined ? null : valor))
+        await fetch(`${URL_NUBE}/docugrado.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: jsonLimpio
+        })
+      } catch (error) {
+        // Si no hay internet, sigue funcionando con localStorage
+      }
+    } while (guardadoPendiente)
   } finally {
-    guardandoAhora = false
+    guardadosEnCurso--
+    ultimoCambioLocal = Date.now()
   }
 }
 
+// Lee los datos más recientes desde Firebase (GET)
 export async function sincronizarDesdeNube() {
   if (!URL_NUBE || URL_NUBE.includes('TU-PROYECTO')) return
-  if (guardandoAhora || Date.now() - ultimoCambioLocal < 8000) return
+  // No descargar si estamos subiendo datos o si hubo un cambio local hace menos de 5 segundos
+  if (guardadosEnCurso > 0 || Date.now() - ultimoCambioLocal < 5000) return
 
   try {
     const respuesta = await fetch(`${URL_NUBE}/docugrado.json`)
     if (!respuesta.ok) return
     const remoto = await respuesta.json()
-    if (guardandoAhora || Date.now() - ultimoCambioLocal < 8000) return
+    if (guardadosEnCurso > 0 || Date.now() - ultimoCambioLocal < 5000) return
 
     if (remoto && Array.isArray(remoto.usuarios)) {
       normalizarDatos(remoto)
-      ignorarGuardado = true
-      datos.usuarios = remoto.usuarios
-      datos.expedientes = remoto.expedientes
-      datos.bitacora = remoto.bitacora
-      guardarEnLocalStorageSeguro()
-      setTimeout(() => { ignorarGuardado = false }, 150)
+      const actualStr = firmaDatos(datos)
+      const remotoStr = firmaDatos(remoto)
+      if (actualStr !== remotoStr) {
+        ignorarGuardado = true
+        datos.usuarios = remoto.usuarios
+        datos.expedientes = remoto.expedientes
+        datos.bitacora = remoto.bitacora
+        localStorage.setItem(CLAVE_DATOS, JSON.stringify(datos))
+        setTimeout(() => { ignorarGuardado = false }, 100)
+      }
     } else {
       await guardarEnNube()
     }
   } catch (error) {
-    // se ignora
+    // se ignora si está sin conexión
   }
 }
 
+// Cada vez que cambia algo en "datos", guarda en localStorage Y en la nube
 watch(
   datos,
   () => {
-    guardarEnLocalStorageSeguro()
+    try {
+      localStorage.setItem(CLAVE_DATOS, JSON.stringify(datos))
+    } catch (error) {
+      // se ignora
+    }
     if (!ignorarGuardado) {
-      ultimoCambioLocal = Date.now()
-      if (temporizadorNube) clearTimeout(temporizadorNube)
-      temporizadorNube = setTimeout(() => {
-        guardarEnNube()
-      }, 600)
+      guardarEnNube()
     }
   },
   { deep: true }
@@ -215,9 +236,10 @@ export async function protegerClaves() {
   }
 }
 
+// Arranca cifrando claves y sincronizando con la nube cada 5 segundos
 protegerClaves().then(() => {
   sincronizarDesdeNube()
-  setInterval(sincronizarDesdeNube, 6000)
+  setInterval(sincronizarDesdeNube, 5000)
 })
 
 export function registrarBitacora(usuario, accion) {
@@ -263,19 +285,29 @@ export function formatearFecha(iso) {
   return new Date(iso).toLocaleString('es-EC')
 }
 
+// Abre un PDF guardado como DataURL (Base64) en una pestaña nueva.
+// Los navegadores bloquean los enlaces <a href="data:..."> hacia pestañas nuevas,
+// por eso se convierte a Blob y se abre con una URL temporal (blob:).
 export function abrirPdf(dataUrl, nombreArchivo = 'documento.pdf') {
   if (!dataUrl) return
   try {
     const partes = dataUrl.split(',')
-    const mime = partes[0].match(/:(.*?);/)[1]
-    const binario = atob(partes[1])
+    const encabezado = partes[0] || ''
+    const mime = (encabezado.match(/:(.*?)[;,]/) || [])[1] || 'application/pdf'
+    const binario = atob(partes.slice(1).join(','))
     const bytes = new Uint8Array(binario.length)
     for (let i = 0; i < binario.length; i++) {
       bytes[i] = binario.charCodeAt(i)
     }
-    const blob = new Blob([bytes], { type: mime })
-    const urlBlob = URL.createObjectURL(blob)
-    window.open(urlBlob, '_blank', 'noopener,noreferrer')
+    const urlBlob = URL.createObjectURL(new Blob([bytes], { type: mime }))
+    const enlace = document.createElement('a')
+    enlace.href = urlBlob
+    enlace.target = '_blank'
+    enlace.rel = 'noopener'
+    document.body.appendChild(enlace)
+    enlace.click()
+    enlace.remove()
+    setTimeout(() => URL.revokeObjectURL(urlBlob), 60000)
   } catch (e) {
     const enlace = document.createElement('a')
     enlace.href = dataUrl
