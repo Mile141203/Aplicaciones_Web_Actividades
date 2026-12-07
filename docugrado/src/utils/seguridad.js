@@ -5,7 +5,7 @@
 //  Se mezcla el correo con la clave ("sal") para que dos personas con la
 //  misma clave tengan hashes distintos.
 //  OJO: crypto.subtle solo existe en páginas seguras (https o localhost).
-// =====================================================================
+
 export async function hashClave(correo, clave) {
   const cripto = globalThis.crypto
   if (!cripto || !cripto.subtle) {

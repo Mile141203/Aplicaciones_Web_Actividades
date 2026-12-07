@@ -1,33 +1,16 @@
-// =====================================================================
-//  VALIDACIONES CON EXPRESIONES REGULARES (RegExp)
-//  Cada función devuelve:
-//    - ''  (texto vacío)  -> el dato es válido
-//    - un mensaje de error -> el dato NO es válido
-//  Así en los formularios se usa: const error = validarX(...) || validarY(...)
-// =====================================================================
 
-// ---------- Expresiones regulares ----------
-
-// Nombres y apellidos: solo letras, tildes, ñ y espacios. Entre 3 y 30 caracteres.
-//   ^ ... $        el texto completo debe cumplir el patrón
-//   [a-zA-ZáéíóúÁÉÍÓÚñÑ ]   caracteres permitidos (nota el espacio al final)
-//   {3,30}         de 3 a 30 caracteres
 export const REGEX_NOMBRE = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ ]{3,30}$/
 
-// Celular ecuatoriano: 10 dígitos y empieza con 09.
-//   09             empieza con "09"
-//   \d{8}          seguido de 8 dígitos más (en total 10)
+// 10 dígitos y empieza con 09.
 export const REGEX_CELULAR = /^09\d{8}$/
 
-// Correo institucional: debe terminar EXACTAMENTE en @uleam.edu.ec
-//   [a-zA-Z0-9._%+-]+   la parte antes del @ (letras, números y . _ % + -)
-//   @uleam\.edu\.ec     el dominio exacto (el \. es un punto literal)
+// Correo institucional: debe terminar en @uleam.edu.ec
 export const REGEX_CORREO = /^[a-zA-Z0-9._%+-]+@uleam\.edu\.ec$/
 
-// Archivo adjunto: debe terminar en ".pdf" (la i permite .PDF, .Pdf, etc.)
+// Archivo adjunto debe terminar en ".pdf" 
 export const REGEX_PDF = /\.pdf$/i
 
-// Tema y objetivo: solo letras, números, espacios y signos básicos.
+// Tema y objetivo solo letras, números, espacios y signos básicos.
 export const REGEX_TEXTO = /^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ ,.;:()¿?¡!"\-]+$/
 
 // Para contar caracteres: se quita todo lo que NO sea letra/número (g = en todo el texto)
@@ -103,3 +86,4 @@ export function validarNota(valor, etiqueta, minima = 1, maxima = 10) {
   }
   return ''
 }
+//

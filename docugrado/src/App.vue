@@ -39,7 +39,6 @@ const CRITERIOS_RESPALDO = {
 
 onMounted(async () => {
   try {
-    // BASE_URL hace que la ruta funcione igual en Vercel, Netlify y GitHub Pages
     const respuesta = await fetch(import.meta.env.BASE_URL + 'criterios.json')
     if (!respuesta.ok) throw new Error('No se pudo leer criterios.json')
     const texto = await respuesta.text()

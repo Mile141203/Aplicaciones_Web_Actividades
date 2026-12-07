@@ -1,13 +1,11 @@
-// =====================================================================
-//  api.js: consumo de un SERVICIO WEB (API) con fetch().
+
 //  Usamos la API pública de Crossref (api.crossref.org): busca artículos
-//  científicos por tema. Es gratis, no pide clave y devuelve JSON.
+//  científicos por tema.
 //  Sirve para que el estudiante encuentre referencias para su proyecto.
 // =====================================================================
 
-// Convierte un resultado "crudo" de Crossref en un objeto simple para nuestra pantalla.
+
 export function simplificarReferencia(item) {
-  // Los autores vienen como [{ given: 'Ana', family: 'Vera' }, ...]
   const autores = (item.author || [])
     .map((a) => `${a.given || ''} ${a.family || ''}`.trim())
     .filter((nombre) => nombre !== '')

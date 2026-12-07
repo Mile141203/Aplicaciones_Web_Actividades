@@ -1,0 +1,70 @@
+:root {
+  --color-primario: #2c3e50;
+  --color-secundario: #3498db;
+  --color-peligro: #e74c3c;
+  --fondo-claro: #f8f9fa;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--fondo-claro);
+  margin: 0;
+  padding: 20px;
+  color: #333;
+}
+
+.contenedor {
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.seccion-clima {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+
+button {
+  padding: 10px 15px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+  color: white;
+  background-color: var(--color-secundario);
+}
+
+button:hover {
+  opacity: 0.9;
+}
+
+#resultado {
+  margin-top: 20px;
+}
+
+.ciudad {
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: var(--color-primario);
+}
+
+.temperatura {
+  font-size: 3rem;
+  font-weight: bold;
+  margin: 10px 0;
+}
+
+.error {
+  color: var(--color-peligro);
+}
+
+.oculto {
+  display: none;
+}

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Taller API Cliente Web</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <div class="contenedor">
+    <header>
+      <h1>Clima de Manta</h1>
+      <p>Taller práctico: consumo de una API con fetch</p>
+    </header>
+    <main>
+      <section class="seccion-clima">
+        <h2>Clima actual</h2>
+        <button type="button" id="boton-consultar">Consultar clima</button>
+        <p id="mensaje"></p>
+        <div id="resultado" class="oculto">
+          <p class="ciudad">Manta, Ecuador</p>
+          <p class="temperatura" id="temperatura"></p>
+          <p>Viento: <span id="viento"></span></p>
+          <p>Hora de la consulta: <span id="hora"></span></p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="aplicacion.js"></script>
+</body>
+</html>

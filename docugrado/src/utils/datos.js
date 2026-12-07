@@ -138,9 +138,6 @@ function firmaDatos(obj) {
 }
 
 // Guarda los datos en Firebase usando fetch() + JSON (PUT).
-// - Si ya hay un guardado en curso, se encola uno más (no hay PUT solapados).
-// - Se revisa respuesta.ok: antes, un error de Firebase (401, 413, etc.) se ignoraba y
-//   luego la sincronización traía la copia vieja ("Sin entrega") y borraba tu envío.
 export async function guardarEnNube() {
   if (!URL_NUBE || URL_NUBE.includes('TU-PROYECTO')) return
   ultimoCambioLocal = Date.now()
