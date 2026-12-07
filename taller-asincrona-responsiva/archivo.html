@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ejercicio Equipo 7</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 16px; }
+    button { padding: 10px 18px; font-size: 16px; cursor: pointer; }
+    .contenedor { display: flex; gap: 16px; padding: 16px 0; }
+    .tarjeta {
+      flex: 1;
+      background: #e8f0fe;
+      padding: 16px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 18px;
+    }
+
+    /* RESPONSIVA: en pantallas pequeñas, una tarjeta debajo de otra */
+    @media (max-width: 600px) {
+      .contenedor { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <h2>Usuarios</h2>
+  <button id="btn">Cargar usuarios</button>
+  <p id="estado"></p>
+  <div class="contenedor" id="lista"></div>
+
+  <script>
+    /* ASINCRONA: simula una peticion que tarda 2 segundos */
+    function obtenerUsuarios() {
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          resolve(["Ana", "Luis", "María", "Milena"]);
+        }, 4000);
+      });
+    }
+
+    async function cargar() {
+      var estado = document.getElementById("estado");
+      estado.textContent = "Cargando...";
+
+      var usuarios = await obtenerUsuarios(); /* espera sin bloquear */
+
+      estado.textContent = "¡Listo!";
+      var html = "";
+      for (var i = 0; i < usuarios.length; i++) {
+        html += '<div class="tarjeta">' + usuarios[i] + '</div>';
+      }
+      document.getElementById("lista").innerHTML = html;
+    }
+
+    document.getElementById("btn").addEventListener("click", cargar);
+  </script>
+</body>
+</html>
