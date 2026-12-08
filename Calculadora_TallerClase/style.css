@@ -1,0 +1,31 @@
+body {
+  font-family: Arial;
+  text-align: center;
+  background-color: #bdb2b2;
+}
+
+h2 {
+  color: #333;
+}
+
+input, select, button {
+  padding: 10px;
+  margin: 5px;
+  font-size: 16px;
+}
+
+button {
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+button:hover {
+  background-color: #45a049;
+}
+
+#resultado {
+  font-size: 20px;
+  color: #333;
+}

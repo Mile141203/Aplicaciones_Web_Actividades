@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculadora Básica</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h2>Calculadora Básica</h2>
+  <input id="numero1" type="number">
+  <input id="numero2" type="number">
+  <select id="operacion">
+    <option value="+">Suma</option>
+    <option value="-">Resta</option>
+    <option value="*">Multiplicaion</option>
+    <option value="/">Division</option>
+    <option value="%">Mod</option>
+  </select>
+  <button onclick="calcular()">Calcular</button>
+  <p id="resultado"><b>Resultado: </b></p>
+
+  <script>
+    function calcular() {
+      let n1 = Number(document.getElementById("numero1").value);
+      let n2 = Number(document.getElementById("numero2").value);
+      let op = document.getElementById("operacion").value;
+      let resultado;
+
+      if (op == "+") {
+        resultado = n1 + n2;
+      } else if (op == "-") {
+        resultado = n1 - n2;
+      } else if (op == "*") {
+        resultado = n1 * n2;
+      } else if (op == "/") {
+        resultado = n1 / n2;
+      } else if (op == "%") {
+        resultado = n1 % n2;
+      }
+
+      document.getElementById("resultado").innerHTML = "Resultado: " + resultado;
+    }
+  </script>
+</body>
+</html>
