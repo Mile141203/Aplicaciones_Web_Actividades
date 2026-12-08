@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Taller: Patrón MVC + Arquitectura Basada en Componentes</title>
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>Gestor de Tareas (MVC + Componentes)</h1>
+    <p>Separación explícita en Modelo, Vista (Web Components) y Controlador</p>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <h2>Nueva Tarea</h2>
+      <task-form id="taskFormComponent"></task-form>
+    </section>
+
+    <section class="panel">
+      <div class="list-header">
+        <h2>Tareas Activas</h2>
+        <span id="taskCounter" class="badge">0</span>
+      </div>
+      <div id="taskListContainer" class="task-grid"></div>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
