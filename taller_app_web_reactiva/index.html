@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taller: UI Reactiva (Versión Principiantes)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>UI Reactiva en JavaScript</h1>
+    <p>Evento → Estado → Respuesta visual | Carrito: <strong id="header-count">0</strong></p>
+  </header>
+
+  <main>
+    <section class="box">
+      <h2>Catálogo</h2>
+      <input type="text" id="filtro-input" placeholder="Buscar producto..." />
+      <div id="catalogo-lista"></div>
+    </section>
+
+    <section class="box">
+      <h2>Carrito (<span id="resumen-badge">0 ítems</span>)</h2>
+      <div id="carrito-lista"></div>
+      <hr />
+      <p>Subtotal: $<span id="subtotal">0.00</span></p>
+      <p>IVA 15% (calculado): $<span id="impuesto">0.00</span></p>
+      <p><strong>Total a pagar (calculado): $<span id="total">0.00</span></strong></p>
+      <button type="button" id="btn-confirmar">Confirmar pedido</button>
+      <button type="button" id="btn-limpiar">Vaciar</button>
+      <p id="estado-pedido"></p>
+    </section>
+  </main>
+
+  <section class="box">
+    <h2>Estado actual de la app (<code>estado</code>)</h2>
+    <pre id="estado-debug"></pre>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
